@@ -199,7 +199,8 @@ function answers(d,p,t,size){
 }
 function posts(d){
   return (d.posts||[]).map((p,i)=>{
-    const t="t-"+(p.theme||d.theme||"splitbold"), size=d.format==="story"?"story":"post";
+    // Reel (format "reel"): the story-size slides played one after another
+    const reel=d.format==="reel", t="t-"+(p.theme||d.theme||"splitbold"), size=reel||d.format==="story"?"story":"post";
     const a=T(d,p.team1).name,b=T(d,p.team2).name;
     const isFix=p.type!=="result";
     const h=resolve(hookOf(d,p,isFix?HOOKS[0]:HOOKS[6]),p,d);
@@ -230,14 +231,16 @@ ${captionHook(h)}
 Follow ${d.handle} for fixtures, predictions and scores every match day 🏏
 
 #cricket ${tagSeries} #${String(p.team1).toLowerCase()}vs${String(p.team2).toLowerCase()} #cricketlovers #midinnings`;
-    return {id:(isFix?"fixture-":"result-")+pad(i+1),label:`${isFix?"Pre-match":"Post-match"} · ${a} vs ${b}`,slides,caption};
+    const secs={fixture:4.2,quiz:4.6,result:4,answers:4.2,performers:4.2,"comment-follow":3.4};
+    const out=reel?[{name:"reel",size:"story",html:Studio.sceneReel(slides.map(s=>({html:s.html,secs:secs[s.name]||4})))}]:slides;
+    return {id:(isFix?"fixture-":"result-")+pad(i+1),label:`${reel?"Reel · ":""}${isFix?"Pre-match":"Post-match"} · ${a} vs ${b}`,slides:out,caption};
   });
 }
 Studio.mount({
   channel:"@mid.innings", title:"Cricket Match Studio", accent:"#2f8f5b", itemsKey:"posts",
   sub:"Pre-match posts are a fixture card, a 3-question quiz and a Comment & Follow slide. Post-match posts are a scorecard, top performers and a Comment & Follow slide.",
   note:"The sample scores are made up. Use official scorecards. International teams show their country flag; league teams get colour circles with short codes. No team logos.",
-  controls:[{key:"theme",label:"Theme",perItem:true,options:[["splitbold","Split bold (team colours)"],["floodlight","Floodlight"],["navy","Navy"],["whites","Test whites"]]},{key:"format",label:"Size",options:[["post","Feed post 4:5"],["story","Story / Reel 9:16"]]}],
+  controls:[{key:"theme",label:"Theme",perItem:true,options:[["splitbold","Split bold (team colours)"],["floodlight","Floodlight"],["navy","Navy"],["whites","Test whites"]]},{key:"format",label:"Size",options:[["post","Feed post 4:5"],["story","Story 9:16"],["reel","Animated reel 9:16"]]}],
   hooks:HOOKS, posts,
   guide:[["teams","Code, name and colour for each team.","Badges are drawn from this, so no logos are needed."],["type","\"fixture\" or \"result\".","Fixtures get a quiz slide; results get a performers slide."],["questions","3 questions: who wins, first-innings score, player of the match.","Fans answer like 1A 2B 3A."],["answers","Result posts: the fixture's 3 questions with the correct letter.","Shown as a Prediction check slide."],["form1 / form2","Last 5 results, such as \"WWLWW\".","Wins are highlighted."],["result","One line.","Wrap the winner in *stars* to highlight it."],["hook",'Use "options":"teams"',"to offer the two teams as answers."]],
   sample:{theme:"splitbold",format:"post",handle:"@mid.innings",

@@ -11,6 +11,8 @@
 .art.t-clay{--a-bg:#a8432b;--a-deep:#84321f;--a-glow:#84321f;--a-hi:#ffe3a1;--a-ink:#3b130a}
 .art.t-ink{--a-bg:#17182b;--a-deep:#0e0f1e;--a-glow:#23244a;--a-hi:#9fe0ff;--a-ink:#0b1a24}
 .sp{padding:80px;display:flex;flex-direction:column;gap:28px}
+.sp.story{padding:190px 80px 200px;gap:36px}
+.sp.story .c-five{bottom:300px}
 .sp::after{content:"";position:absolute;inset:auto -120px -260px auto;width:720px;height:720px;border-radius:50%;background:var(--a-deep);z-index:0}
 .sp>*{position:relative;z-index:1}
 .s-top,.s-foot{display:flex;justify-content:space-between;align-items:center;font-family:var(--a-mono);font-size:26px;font-weight:500;color:var(--a-dim);flex:none}
@@ -55,7 +57,7 @@
 <body><div id="app"></div>
 <script src="../_shared/studio.js"></script>
 <script>
-const {esc,hl,pad,initials,clean,ctaSlide,hookOf,captionHook}=Studio;
+const {esc,hl,pad,initials,clean,ctaSlide,sceneReel,hookOf,captionHook}=Studio;
 const HOOKS=[
   {q:"Which one would you *back with ₹10 lakh*?",options:"names"},
   {q:"Which of these becomes a *unicorn first*?",options:"names"},
@@ -72,13 +74,14 @@ const HOOKS=[
 ];
 function resolve(h,list){const names=h.options==="names";return {...h,numbered:names,options:names?list.map(s=>s.name):h.options};}
 function posts(d){
-  const t="t-"+(d.theme||"cobalt"), list=(d.startups||[]).slice(0,5), total=pad(list.length);
+  // Reel (format "reel"): the same slides at 9:16, played one after another
+  const reel=d.format==="reel", t="t-"+(d.theme||"cobalt")+(reel?" story":""), list=(d.startups||[]).slice(0,5), total=pad(list.length);
   const h=resolve(hookOf(d,null,HOOKS[0]),list);
   const cover=`<section class="art sp ${t}"><div class="s-top"><span>${esc(d.handle)}</span><span>${esc(d.edition)}</span></div>
     <div class="c-kicker"><span class="chip">Top ${list.length} · ${esc(d.domain)}</span></div>
     <h2 class="c-hook fit" data-max="140" data-min="70"><span>${hl(d.title)}</span></h2>
     <div class="c-five" aria-hidden="true">${list.length}</div>
-    <div class="c-dots">${list.map((_,i)=>`<i>${pad(i+1)}</i>`).join("")}</div><div class="c-swipe">Swipe →</div></section>`;
+    <div class="c-dots">${list.map((_,i)=>`<i>${pad(i+1)}</i>`).join("")}</div><div class="c-swipe">${reel?"Watch till the end →":"Swipe →"}</div></section>`;
   const each=list.map((s,i)=>({name:"startup-"+pad(i+1),html:`<section class="art sp ${t}">
     <div class="s-top"><span>No. ${pad(i+1)} / ${total}</span><span class="chip">${esc(d.domain)}</span></div>
     <div class="st-id"><div class="logo">${s.logo?`<img src="${esc(s.logo)}" alt="">`:esc(initials(s.name))}</div><div class="st-name fit" data-max="120" data-min="56" data-axis="w">${esc(s.name)}</div></div>
@@ -91,7 +94,7 @@ function posts(d){
     <h2 class="r-title">The ${list.length}, at a glance</h2>
     <ul class="r-list">${list.map((s,i)=>`<li><span class="n">${pad(i+1)}</span><span class="nm">${esc(s.name)}</span><span class="rs">${esc(s.stage)} · ${esc(s.raised)}</span></li>`).join("")}</ul>
     <div class="r-cta"><strong>${hl(h.q)}</strong><span>${h.numbered?`Comment the number 01–${total}`:"Answer in the comments"}</span></div></section>`;
-  const cta=ctaSlide(d,{cls:t,question:h.q,options:h.options,numbered:h.numbered,chip:"Your pick",placeholder:"My pick is 0…",followLine:d.follow_line||`New domain every week. Follow ${d.handle} so next week's 5 land in your feed.`});
+  const cta=ctaSlide(d,{cls:t,size:reel?"story":"post",question:h.q,options:h.options,numbered:h.numbered,chip:"Your pick",placeholder:"My pick is 0…",followLine:d.follow_line||`New domain every week. Follow ${d.handle} so next week's 5 land in your feed.`});
   const caption=`${clean(d.title)} 👇
 
 ${list.map((s,i)=>`${i+1}. ${s.name}: ${s.tagline} (${s.stage}, ${s.raised})`).join("\n")}
@@ -103,13 +106,15 @@ Follow ${d.handle} for 5 new startups every week. Next week: ${d.next_domain||"(
 Figures are from public sources as of ${d.edition}. This isn't investment advice.
 
 #startups #${String(d.domain||"").toLowerCase().replace(/[^a-z0-9]/g,"")} #founders #venturecapital #startupindia #spotlightstartups`;
+  if(reel)return [{id:"top5",label:`Reel · Top 5 · ${d.domain}`,caption,slides:[{name:"reel",size:"story",
+    html:sceneReel([{html:cover,secs:2.8},...each.map(e=>({html:e.html,secs:3.4})),{html:recap,secs:3},{html:cta,secs:3.2}])}]}];
   return [{id:"top5",label:`Top 5 · ${d.domain}`,slides:[{name:"cover",html:cover},...each,{name:"recap",html:recap},{name:"comment-follow",html:cta}],caption}];
 }
 Studio.mount({
   channel:"@spotlight.startups", title:"Top 5 Startups Studio", accent:"#1d3bcf", itemsKey:"startups",
   sub:"Each post is an 8-slide carousel: cover, five startups, a recap, and a Comment & Follow slide.",
   note:"The sample startups are made up. Check every figure against a primary source before posting.",
-  controls:[{key:"theme",label:"Colour",options:[["cobalt","Cobalt"],["forest","Forest"],["clay","Clay"],["ink","Ink"]]}],
+  controls:[{key:"theme",label:"Colour",options:[["cobalt","Cobalt"],["forest","Forest"],["clay","Clay"],["ink","Ink"]]},{key:"format",label:"Size",options:[["post","Carousel 4:5"],["reel","Animated reel 9:16"]]}],
   hooks:HOOKS, posts,
   guide:[["title","Cover headline, 6–10 words.","Wrap a phrase in *stars* to highlight it."],["hook","The comment question.",'Use "options":"names" to list the startups as answers.'],["next_domain","Next week's domain.","Teasing it in the caption gives people a reason to follow."],["tagline","Under 70 characters.","Use plain words, not their pitch."],["metric / metric_label","One traction number","with its source date."],["why","1–2 sentences.","Your take is what earns saves."],["logo","Optional image URL.","Without one, the slide shows initials."]],
   sample:{theme:"cobalt",handle:"@spotlight.startups",edition:"Vol. 12 · Oct 2026",domain:"Climate Tech",next_domain:"AI Agents",

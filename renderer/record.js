@@ -45,9 +45,10 @@ const readStdin = () => new Promise(res => {
         await page.evaluate(t => document.getAnimations().forEach(a => { a.pause(); a.currentTime = t; }), ms);
         await f.screenshot({ path: path.join(frames, `${String(i).padStart(5, '0')}.jpg`), type: 'jpeg', quality: 92 });
       }
-      // Cover: the finished card, from the last moment of the video
+      // Cover: the moment the template names (data-cover, in seconds), else the finished card at the end
+      const coverAt = +(await f.$eval('[data-cover]', e => e.dataset.cover).catch(() => null));
       const cover = path.join(out, `${name}-cover.jpg`);
-      await page.evaluate(t => document.getAnimations().forEach(a => { a.currentTime = t; }), seconds * 1000 - 300);
+      await page.evaluate(t => document.getAnimations().forEach(a => { a.currentTime = t; }), coverAt > 0 ? coverAt * 1000 : seconds * 1000 - 300);
       await f.screenshot({ path: cover, type: 'jpeg', quality: 95 });
 
       const mp4 = path.join(out, `${name}.mp4`);

@@ -29,6 +29,9 @@
 .p-row span{font-size:30px;font-weight:700;color:#fff;padding:10px 22px;border:2px solid rgba(255,255,255,.4);border-radius:999px}
 .p-row span.hot{background:var(--a-hi);color:var(--a-ink);border-color:transparent}
 .p-credit{font-size:22px;color:rgba(255,255,255,.6)}
+/* reel: the poster slowly pushes in, like a trailer */
+.bv-reel .pst .img img{animation:bvPush 4s 0s both linear}
+@keyframes bvPush{from{transform:scale(1.14)}to{transform:scale(1)}}
 /* details slide */
 .dt{padding:80px;display:flex;flex-direction:column;gap:30px}
 .dt.story{padding:200px 80px 190px}
@@ -74,7 +77,8 @@ function fmtDate(iso){try{return new Date(iso+"T00:00:00").toLocaleDateString("e
 function shortUrl(u){return String(u||"").replace(/^https?:\/\/(www\.)?/,"").slice(0,42);}
 function posts(d){
   return (d.movies||[]).map((m,i)=>{
-    const t="t-"+(m.theme||d.theme||"marquee"), story=d.format==="story", size=story?"story":"post", s=story?" story":"";
+    // Reel (format "reel"): poster, details and comment slides played one after another
+    const reel=d.format==="reel", t="t-"+(m.theme||d.theme||"marquee"), story=reel||d.format==="story", size=story?"story":"post", s=story?" story":"";
     const n=daysTo(m.release_date,d.today);
     const when=n>1?`In cinemas in ${n} days`:n===1?"In cinemas tomorrow":n===0?"In cinemas today":"Now in cinemas";
     const h=hookOf(d,m,HOOKS[0]);
@@ -106,14 +110,16 @@ Follow ${d.handle} for every new poster and teaser the day it drops 🎬
 ${m.credit?`\nPoster and teaser: ${m.credit}. Shared for promotional purposes.`:""}
 
 #bollywood #upcomingmovies #${String(m.title||"").toLowerCase().replace(/[^a-z0-9]/g,"")} #teaser #newmovie #bollyvibe`;
-    return {id:"movie-"+pad(i+1),label:`${m.title} · ${fmtDate(m.release_date)}`,slides:[{name:"poster",html:poster,size},{name:"details",html:det,size},{name:"comment-follow",html:cta,size}],caption};
+    const slides=reel?[{name:"reel",size:"story",html:Studio.sceneReel([{html:poster,secs:4},{html:det,secs:4.6},{html:cta,secs:3.4}],{cls:"bv-reel"})}]
+      :[{name:"poster",html:poster,size},{name:"details",html:det,size},{name:"comment-follow",html:cta,size}];
+    return {id:"movie-"+pad(i+1),label:`${reel?"Reel · ":""}${m.title} · ${fmtDate(m.release_date)}`,slides,caption};
   });
 }
 Studio.mount({
   channel:"@bollyvibe", title:"Upcoming Movies Studio", accent:"#c2185b", itemsKey:"movies",
   sub:"Each movie is a 3-slide post: the official poster, the details with a live countdown and teaser link, then a Comment & Follow slide.",
   note:"Use only official posters and teasers from the studio's own channels, and credit the studio. The sample movie is made up.",
-  controls:[{key:"theme",label:"Theme",perItem:true,options:[["marquee","Marquee"],["neon","Neon"],["saffron","Saffron"]]},{key:"format",label:"Size",options:[["post","Feed post 4:5"],["story","Story / Reel 9:16"]]}],
+  controls:[{key:"theme",label:"Theme",perItem:true,options:[["marquee","Marquee"],["neon","Neon"],["saffron","Saffron"]]},{key:"format",label:"Size",options:[["post","Feed post 4:5"],["story","Story 9:16"],["reel","Animated reel 9:16"]]}],
   hooks:HOOKS, posts,
   guide:[["poster","Path or URL of the official poster.","For a local file, put it in this folder and write e.g. \"posters/movie.jpg\"."],["release_date","Date as YYYY-MM-DD.","The countdown is worked out from this."],["today","Optional, YYYY-MM-DD.","Sets the countdown date when you render posts ahead of time."],["teaser_url","Official YouTube link.","Instagram captions aren't clickable, so also add it to your bio or a story link sticker."],["credit","Studio or production house.","Always credit them."],["title_hi","Hindi title,","shown under the English one."]],
   sample:{theme:"marquee",format:"post",handle:"@bollyvibe",today:"2026-10-26",

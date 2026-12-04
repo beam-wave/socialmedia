@@ -100,6 +100,19 @@ function mount(c){
   setData(c.sample);
 }
 
+/* Scene reel: one 9:16 animated slide that plays story-size slides one after another.
+   scenes: [{html, secs}]. The recorder reads data-seconds for the length and data-cover
+   (seconds) for the cover frame, which is the first scene once it has fully settled. */
+function sceneReel(scenes,o={}){
+  let at=0;
+  const parts=scenes.map((s,i)=>{const st=at;at+=s.secs;
+    return {bar:`<i style="--at:${st}s;--dur:${s.secs}s"><b></b></i>`,
+      sc:`<div class="rl-sc${i===scenes.length-1?" last":""}" style="--at:${st}s;--dur:${s.secs}s">${s.html}</div>`};});
+  const cover=o.cover!=null?o.cover:Math.min(scenes[0].secs-.4,2.2);
+  return `<section class="art story reel rl ${o.cls||""}" data-seconds="${at}" data-cover="${cover}">
+    ${parts.map(p=>p.sc).join("")}<div class="rl-bar">${parts.map(p=>p.bar).join("")}</div></section>`;
+}
+
 /* Hook text for a post: item.hook overrides data.hook overrides channel default */
 function hookOf(d,item,fallback){return (item&&item.hook)||d.hook||fallback||{q:"What do you think?"};}
 /* Caption ending shared by every channel: the comment question, its options, and a
@@ -109,5 +122,5 @@ function captionHook(h){
   return `💬 ${clean(h.q)}${h.q_hi?"\n💬 "+clean(h.q_hi):""}${h.options&&h.options.length?"\n"+h.options.map((o,i)=>`${h.numbered?pad(i+1):String.fromCharCode(65+i)}) ${o}`).join("   "):""}${ask}`;
 }
 
-window.Studio={mount,render:d=>render(d),captions:()=>posts.map(p=>({id:p.id,text:p.caption})),ctaSlide,hookOf,captionHook,esc,hl,pad,initials,clean,ICON,get data(){return current;}};
+window.Studio={mount,render:d=>render(d),captions:()=>posts.map(p=>({id:p.id,text:p.caption})),ctaSlide,sceneReel,hookOf,captionHook,esc,hl,pad,initials,clean,ICON,get data(){return current;}};
 })();

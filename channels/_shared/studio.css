@@ -51,6 +51,26 @@ body{background:var(--bg);color:var(--fg);font-family:var(--ui);font-size:15px;l
 .art .fit{overflow:hidden}
 .art .fit > span{display:block}
 
+/* ---------- Scene reel (shared): a 9:16 video that plays the post's slides in turn ----------
+   Studio.sceneReel() wraps each story-size slide in .rl-sc with --at (start) and --dur (length).
+   Each scene slides in, its parts rise one after another, and a story-style bar tracks progress. */
+.rl{background:#000}
+.rl .art{transform:none}
+.rl-sc{position:absolute;inset:0;opacity:0;animation:rlScene var(--dur) var(--at) both cubic-bezier(.2,.8,.2,1)}
+.rl-sc.last{animation-name:rlStay}
+.rl-sc>.art>*{animation:rlRise .7s calc(var(--at) + .2s + var(--n,0) * .14s) both cubic-bezier(.2,.8,.2,1)}
+.rl-sc>.art>*:nth-child(2){--n:1} .rl-sc>.art>*:nth-child(3){--n:2} .rl-sc>.art>*:nth-child(4){--n:3}
+.rl-sc>.art>*:nth-child(5){--n:4} .rl-sc>.art>*:nth-child(6){--n:5} .rl-sc>.art>*:nth-child(n+7){--n:6}
+.rl-sc>.art{animation:rlZoom var(--dur) var(--at) both linear}
+.rl-bar{position:absolute;top:96px;left:56px;right:56px;display:flex;gap:10px;z-index:5}
+.rl-bar i{flex:1;height:8px;border-radius:8px;background:rgba(255,255,255,.3);overflow:hidden;box-shadow:0 1px 6px rgba(0,0,0,.25)}
+.rl-bar i b{display:block;height:100%;background:#fff;transform:scaleX(0);transform-origin:0 50%;animation:rlFill var(--dur) var(--at) both linear}
+@keyframes rlScene{0%{opacity:0;transform:translateX(90px)}9%{opacity:1;transform:none}92%{opacity:1;transform:none}100%{opacity:0;transform:translateX(-90px)}}
+@keyframes rlStay{0%{opacity:0;transform:translateX(90px)}9%,100%{opacity:1;transform:none}}
+@keyframes rlRise{0%{opacity:0;translate:0 50px}100%{opacity:1;translate:0 0}}
+@keyframes rlZoom{0%{scale:1.04}100%{scale:1}}
+@keyframes rlFill{to{transform:scaleX(1)}}
+
 /* ---------- Comment & Follow slide (shared) ---------- */
 .cta-slide{padding:88px;display:flex;flex-direction:column;gap:34px}
 .cta-slide.story{padding:200px 88px 200px}
