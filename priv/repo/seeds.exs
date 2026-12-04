@@ -66,7 +66,7 @@ channels = [
     default_post_time: ~T[07:00:00],
     skill: "english-vinglish",
     template_dir: "english__vinglish",
-    make_post: true,
+    make_post: false,
     make_reel: true,
     base_data: %{
       "theme" => "volt",

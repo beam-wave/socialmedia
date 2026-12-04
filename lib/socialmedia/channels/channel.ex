@@ -19,8 +19,8 @@ defmodule Socialmedia.Channels.Channel do
     field :dry_run, :boolean, default: true
     field :active, :boolean, default: true
     # What one Create makes: the photo/carousel post, the animated reel, or both
-    field :make_post, :boolean, default: true
-    field :make_reel, :boolean, default: false
+    field :make_post, :boolean, default: false
+    field :make_reel, :boolean, default: true
     # Channel-level template fields (theme, handle, tags...) merged under every post's data
     field :base_data, :map, default: %{}
 
