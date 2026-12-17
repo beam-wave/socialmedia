@@ -66,6 +66,37 @@ defmodule Socialmedia.Posts do
   end
 
   @doc """
+  Every word a word-of-the-day channel has used, from all its posts except rejected
+  ones (and `except_id`), as typed. Compare with `word_key/1`.
+  """
+  def used_words(channel, except_id \\ nil)
+
+  def used_words(%Channel{id: channel_id}, except_id) when is_integer(channel_id) do
+    query =
+      from p in Post,
+        where: p.channel_id == ^channel_id and not is_nil(p.data) and p.status != "rejected",
+        select: p.data
+
+    query = if except_id, do: where(query, [p], p.id != ^except_id), else: query
+
+    Repo.all(query)
+    |> Enum.flat_map(fn data ->
+      for day <- List.wrap(data["days"]),
+          is_map(day),
+          w <- List.wrap(day["words"]),
+          is_map(w),
+          is_binary(w["word"]),
+          do: w["word"]
+    end)
+    |> Enum.uniq_by(&word_key/1)
+  end
+
+  def used_words(_channel, _except_id), do: []
+
+  @doc "A word reduced for comparing: lowercase letters and digits only (\"Glow-up\" == \"glow up\")."
+  def word_key(word), do: word |> String.downcase() |> String.replace(~r/[^\p{L}\p{N}]/u, "")
+
+  @doc """
   Next Day N / quote N for a series channel (one with `base_data.series_start`):
   one more than the highest number held, or `series_start.n` for the first
   post. Rejected and failed posts don't hold one. Nil for other channels.

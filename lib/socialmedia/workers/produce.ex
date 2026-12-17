@@ -60,7 +60,12 @@ defmodule Socialmedia.Workers.Produce do
       %{status: "creating"} = post ->
         post = Repo.preload(post, :parent)
         kind = if args["render_only"] && post.data, do: "render", else: "generate"
-        work = Work.from_post(post, kind, Posts.recent_data(post.channel, 20))
+
+        work = %{
+          Work.from_post(post, kind, Posts.recent_data(post.channel, 20))
+          | used_words: Posts.used_words(post.channel, post.id)
+        }
+
         out = Path.join([System.tmp_dir!(), "socialmedia-render", post.content_key])
 
         try do

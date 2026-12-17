@@ -20,7 +20,9 @@ defmodule Socialmedia.Content.Work do
     :facts,
     # Day N / quote N for series channels
     :series_number,
-    recent: []
+    recent: [],
+    # Every word a word-of-the-day channel has used, so the agent never repeats one
+    used_words: []
   ]
 
   @channel_fields ~w(handle skill template_dir timezone base_data)a

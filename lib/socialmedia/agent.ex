@@ -16,7 +16,8 @@ defmodule Socialmedia.Agent do
   def generate(%Work{channel: channel} = work, opts \\ []) do
     with {:ok, schema_json, schema} <- load_schema(channel.skill),
          {:ok, out, envelope} <- ClaudeCli.run(build_prompt(work), schema_json, opts),
-         :ok <- validate(schema, out) do
+         :ok <- validate(schema, out),
+         :ok <- fresh_words(work, out) do
       case out do
         %{"skip" => true} ->
           {:skip, out["notes"] || "agent skipped without a note", out["retry_after_minutes"]}
@@ -75,6 +76,7 @@ defmodule Socialmedia.Agent do
     #{fixtures_line(work)}
     #{related(work)}
     #{facts(work)}
+    #{used_words_line(work)}
     Recent posts on this channel (newest first). Don't repeat their topic, quote, startup, movie, match or hook:
     #{if recent == [], do: "- none yet", else: Enum.map_join(recent, "\n", &"- #{&1}")}
 
@@ -82,6 +84,31 @@ defmodule Socialmedia.Agent do
     """
     |> String.replace(~r/\n{3,}/, "\n\n")
   end
+
+  defp used_words_line(%Work{used_words: [_ | _] = words}),
+    do:
+      "Words already used on this channel. Never use any of them again, or a close form of one (plural, -ing, spelling variant): " <>
+        Enum.join(words, ", ")
+
+  defp used_words_line(_), do: ""
+
+  @doc "A word-of-the-day post must teach a word the channel hasn't used before."
+  def fresh_words(%Work{used_words: [_ | _] = used}, %{"post" => %{"days" => days}}) do
+    seen = MapSet.new(used, &Socialmedia.Posts.word_key/1)
+
+    repeats =
+      for day <- List.wrap(days),
+          w <- List.wrap(day["words"]),
+          is_binary(w["word"]),
+          Socialmedia.Posts.word_key(w["word"]) in seen,
+          do: w["word"]
+
+    if repeats == [],
+      do: :ok,
+      else: {:error, "agent repeated a used word: #{Enum.join(repeats, ", ")}"}
+  end
+
+  def fresh_words(_work, _out), do: :ok
 
   defp fixtures_line(%Work{post_type: "fixture"}),
     do:

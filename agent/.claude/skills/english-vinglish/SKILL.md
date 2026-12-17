@@ -12,7 +12,7 @@ description: Writes one @__english.vinglish__ "word of the day" post: one modern
 **Format:** one card (and reel), styled like a caption on a studio wall: big red serif text reading
 *"the word of the day is: WORD. <meaning as a sentence>"*, with a classy rabbit in shades under it. Only English is on the card; the Hindi goes in the caption.
 
-1. Never repeat a word from the recent posts (they list every word used on this channel).
+1. Never repeat a word this channel has used. The prompt lists every word used so far; also avoid close forms of them (plural, -ing, spelling variants). A repeat is rejected and the post is retried.
 2. Pick **one** word people will love sharing: modern, relatable, a bit witty, useful in real life (e.g. unbothered, overthinking, gaslight, procrastinate, situationship, burnout, petty, nonchalant, delulu-free picks like "resilient"). No swear words, nothing mean about people, no adult themes.
 3. Fill `post.days[0]` with `style: "wotd"` and exactly **one** item in `words`:
    - `word`: the word (one or two words, ≤ 14 characters).
