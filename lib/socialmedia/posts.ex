@@ -11,7 +11,7 @@ defmodule Socialmedia.Posts do
   """
   import Ecto.Query
   alias Socialmedia.Repo
-  alias Socialmedia.Posts.Post
+  alias Socialmedia.Posts.{Post, ChannelWord}
   alias Socialmedia.Channels.Channel
   alias Socialmedia.Workers
 
@@ -66,29 +66,20 @@ defmodule Socialmedia.Posts do
   end
 
   @doc """
-  Every word a word-of-the-day channel has used, from all its posts except rejected
-  ones (and `except_id`), as typed. Compare with `word_key/1`.
+  Every word a word-of-the-day channel has used (the `channel_words` table), oldest
+  first, leaving out the words of post `except_id`. Compare with `word_key/1`.
   """
   def used_words(channel, except_id \\ nil)
 
   def used_words(%Channel{id: channel_id}, except_id) when is_integer(channel_id) do
     query =
-      from p in Post,
-        where: p.channel_id == ^channel_id and not is_nil(p.data) and p.status != "rejected",
-        select: p.data
+      from w in ChannelWord,
+        where: w.channel_id == ^channel_id,
+        order_by: [asc: w.used_on, asc: w.id],
+        select: w.word
 
-    query = if except_id, do: where(query, [p], p.id != ^except_id), else: query
-
+    query = if except_id, do: where(query, [w], w.post_id != ^except_id), else: query
     Repo.all(query)
-    |> Enum.flat_map(fn data ->
-      for day <- List.wrap(data["days"]),
-          is_map(day),
-          w <- List.wrap(day["words"]),
-          is_map(w),
-          is_binary(w["word"]),
-          do: w["word"]
-    end)
-    |> Enum.uniq_by(&word_key/1)
   end
 
   def used_words(_channel, _except_id), do: []

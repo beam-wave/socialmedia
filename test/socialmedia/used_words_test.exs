@@ -32,6 +32,21 @@ defmodule Socialmedia.UsedWordsTest do
     refute "Word3" in Posts.used_words(ch, Enum.at(posts, 2).id)
   end
 
+  test "the table keeps the first post's word, and deleting that post frees it" do
+    ch = channel()
+    first = word_post(ch, "Unbothered", 1)
+    again = word_post(ch, "unbothered", 2)
+
+    assert [%{post_id: post_id}] = Repo.all(Socialmedia.Posts.ChannelWord)
+    assert post_id == first.id
+
+    {:ok, _} = Posts.delete_post(first)
+    assert Posts.used_words(ch) == []
+    {:ok, _} = Posts.reject(again)
+    {:ok, _} = Posts.restore(Posts.get_post!(again.id))
+    assert Posts.used_words(ch) == ["unbothered"]
+  end
+
   test "the prompt names the used words and a repeat is rejected" do
     ch = channel()
     _ = word_post(ch, "Glow-up", 1)
